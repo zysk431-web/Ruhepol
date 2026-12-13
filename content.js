@@ -68,7 +68,7 @@ const ARRIVE_ANY = [
 ];
 const SIGHS = n => [
   PH('Ankommen'),
-  S('Wir beginnen mit ein paar tiefen Seufzern. Atme durch die Nase tief ein. Dann noch ein kleines Stück nachatmen. Und dann lang und langsam durch den Mund aus.'),
+  S('Wir beginnen mit ein paar tiefen Seufzern. Atme durch die Nase tief ein. Dann noch ein kleines Stück nachatmen. Und dann lang und langsam durch den Mund aus. Wann du nachatmest, zeigt dir ein leises Pling.'),
   GO(), BR(PATTERNS.seufzer, { cycles: n, cues: 2 }),
   S('Gut. Lass den Atem jetzt wieder von allein fließen.'),
   P(4)
@@ -190,7 +190,7 @@ function bodyscan(min) {
 function breathTrainer(patKey, min) {
   const pat = PATTERNS[patKey];
   return [PH(pat.name), S(pat.name + '.'), S('Folge dem Kreis. Er wird größer, wenn du einatmest, und kleiner, wenn du ausatmest. Du kannst auch die Augen schließen und dem Klang folgen.'),
-    S(patKey === 'seufzer' ? 'Durch die Nase ein, kurz nachatmen, und dann lang durch den Mund aus.' : 'Atme möglichst durch die Nase, sanft und ohne Anstrengung.'),
+    S(patKey === 'seufzer' ? 'Durch die Nase ein, kurz nachatmen, und dann lang durch den Mund aus. Wann du nachatmest, zeigt dir ein leises Pling.' : 'Atme möglichst durch die Nase, sanft und ohne Anstrengung.'),
     ...(hasHold(pat) ? [S('Beim Halten bleibt alles weich. Nicht pressen, der Hals bleibt offen. Wird es unangenehm, lass das Halten einfach weg.')] : []),
     GO(), P(1), BR(pat, { w: 1, cues: 3, counts: hasHold(pat) ? 2 : 0 }), PH('Nachspüren'), S('Lass den Atem jetzt wieder frei fließen. Spür nach, wie es dir geht.'), P(10), BELL()];
 }
@@ -230,7 +230,7 @@ function sleepSession(min) {
 }
 function sos() {
   return [PH('Akut runterfahren'), S('Du bist hier. Du bist sicher. Wir fahren jetzt gemeinsam runter.'),
-    S('Atme durch die Nase tief ein, atme kurz nach, und lass die Luft lang durch den Mund raus. Wie ein Seufzer.'),
+    S('Atme durch die Nase tief ein, atme kurz nach, und lass die Luft lang durch den Mund raus. Wie ein Seufzer. Wann du nachatmest, zeigt dir ein leises Pling.'),
     BR(PATTERNS.seufzer, { cycles: 4, cues: 2 }), PH('Lange Ausatmung'), S('Jetzt ruhiger. Vier ein, sechs aus.'),
     BR(PATTERNS.lang, { w: 1, cues: 2 }), S('Spüre deine Füße auf dem Boden. Du hast das gerade selbst gemacht.'), P(4), BELL()];
 }
@@ -245,7 +245,7 @@ function silence(min, interval) {
 /* ---------- Kurze Übungen (Alltag) ---------- */
 const MINIS = {
   seufzer3: { title: 'Drei Seufzer', min: 1, desc: 'Schnellste Bremse für zwischendurch.', build: () => [PH('Drei Seufzer'),
-    S('Drei Seufzer. Durch die Nase tief ein, kurz nachatmen, lang durch den Mund aus.'), BR(PATTERNS.seufzer, { cycles: 3, cues: 3 }), S('Gut. Spür kurz nach.'), P(4), BELL()] },
+    S('Drei Seufzer. Durch die Nase tief ein, kurz nachatmen, lang durch den Mund aus. Wann du nachatmest, zeigt dir ein leises Pling.'), BR(PATTERNS.seufzer, { cycles: 3, cues: 3 }), S('Gut. Spür kurz nach.'), P(4), BELL()] },
   atemraum: { title: 'Atemraum', min: 3, desc: 'Drei Minuten in drei Schritten: wahrnehmen, sammeln, weiten.', build: () => [
     PH('Wahrnehmen'), S('Der Atemraum. Richte dich auf und schließe die Augen.'), S('Erster Schritt: Was ist gerade da? Welche Gedanken? Welche Gefühle? Was spürst du im Körper? Nur bemerken, nichts ändern.'), P(40),
     PH('Sammeln'), S('Zweiter Schritt: Sammle die Aufmerksamkeit beim Atem. Im Bauch. Einatmen, ausatmen.'), P(45),

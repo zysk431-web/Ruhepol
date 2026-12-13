@@ -126,7 +126,7 @@ const Snd = {
   },
   breath(kind, dur) {
     // Nur ein kurzes, leises „Pling“ beim Phasenwechsel – kein Dauerton mehr
-    if (!this.ctx || !ST().breathTone) return;
+    if (!this.ctx || (!ST().breathTone && kind !== 'in2')) return; // Nachatmen-Pling ersetzt die Ansage, klingt daher immer
     this.plingAt(this.ctx, this.sfx, this.ctx.currentTime, kind);
   },
   plingAt(c, dest, t, kind) {
@@ -316,7 +316,7 @@ const Wake = {
 };
 
 /* ================= Zeitleiste ================= */
-const CUE = { in: 'Einatmen', in2: 'noch etwas', hold: 'Halten', out: 'Ausatmen' };
+const CUE = { in: 'Einatmen', in2: 'Nachatmen', hold: 'Halten', out: 'Ausatmen' };
 const GAP = 0.9, SAY_END = 0.4, BELL_LEN = 4.5;
 const NUMS = ['eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn'];
 let PL = null; // laufende Sitzung
@@ -329,6 +329,12 @@ const lead = buf => {
   const d = buf.getChannelData(0), lim = Math.min(d.length, buf.sampleRate * .6);
   let i = 0; while (i < lim && Math.abs(d[i]) < .02) i++;
   return (buf._lead = i >= lim ? 0 : Math.max(0, i / buf.sampleRate - .04));
+};
+/* Ende des Gesprochenen in einem Clip (ohne Stille danach) */
+const speechEnd = buf => {
+  if (buf._end != null) return buf._end;
+  const d = buf.getChannelData(0); let i = d.length - 1; while (i > 0 && Math.abs(d[i]) < .02) i--;
+  return (buf._end = i / buf.sampleRate + .03);
 };
 const sentDur = s => Pack.has(s) ? Pack.dur(s) : Speech.est(s);
 
@@ -358,8 +364,8 @@ function buildTimeline(steps, target) {
       for (let c = 0; c < n; c++) ph.forEach(([kind, d], k) => {
         const next = ph[(k + 1) % ph.length][0];
         const to = kind === 'in' ? (next === 'in2' ? .86 : 1) : kind === 'in2' ? 1 : kind === 'out' ? .5 : level;
-        const all = ST().countAll; // Augen zu: jede Phase ansagen und Sekunden mitzählen
-        push('br', d, { kind, from: level, to, cue: all || c < st.cues ? CUE[kind] : null, count: (all || c < (st.counts || 0)) && kind !== 'in2' && d >= 2 });
+        const all = ST().countAll; // Augen zu: jede Phase ansagen und Sekunden mitzählen (Nachatmen nie ansagen, nur Pling)
+        push('br', d, { kind, from: level, to, cue: kind === 'in2' ? null : all || c < st.cues ? CUE[kind] : null, count: (all || c < (st.counts || 0)) && kind !== 'in2' && d >= 2 });
         level = to;
       });
       level = .62;
@@ -424,14 +430,16 @@ const Render = {
     const bell = await this.sfx(9.5, c => Snd.bellAt(c, c.destination, 0));
     const pl = {}; for (const k of ['in', 'in2', 'hold', 'out']) pl[k] = await this.sfx(1.8, c => Snd.plingAt(c, c.destination, 0, k));
     // 3) Alle Ereignisse mit Zeitpunkt sammeln
+    let voiceEnd = 0;
     const ev = [], add = (t, buf, off, gain) => buf && ev.push({ t, buf, off, gain, end: t + buf.duration - off });
     for (const it of items) {
       if (it.type === 'say') add(it.start, clips.get(it.text), 0, st.voiceVol);
       else if (it.type === 'bell') add(it.start, bell, 0, st.sfxVol);
       else if (it.type === 'br') {
-        if (st.breathTone) add(it.start, pl[it.kind], 0, st.sfxVol);
-        const cb = it.cue && clips.get(it.cue); if (cb) add(it.start, cb, lead(cb), st.voiceVol);
-        if (it.count) for (let k = 1; k < it.dur - .001 && k < NUMS.length; k++) { const nb = clips.get(NUMS[k]); if (nb) add(it.start + k, nb, lead(nb), st.voiceVol); }
+        if (st.breathTone || it.kind === 'in2') add(it.start, pl[it.kind], 0, st.sfxVol);
+        const cb = it.cue && clips.get(it.cue);
+        if (cb) { const t = Math.max(it.start, voiceEnd + .05); add(t, cb, lead(cb), st.voiceVol); voiceEnd = t + speechEnd(cb) - lead(cb); } // nie zwei Ansagen übereinander
+        if (it.count) for (let k = 1; k < it.dur - .001 && k < NUMS.length; k++) { const nb = clips.get(NUMS[k]); if (nb) { add(it.start + k, nb, lead(nb), st.voiceVol); voiceEnd = it.start + k + speechEnd(nb) - lead(nb); } }
       }
     }
     // 4) Hintergrund: einmal gut 2 Minuten berechnen, dann nahtlos wiederholen (spart viel Rechenzeit)
@@ -698,7 +706,7 @@ const UI = {
     if (it && it.type === 'br' && !s.finished) {
       const q = clamp((p - it.start) / it.dur, 0, 1), e = .5 - Math.cos(Math.PI * q) / 2;
       target = it.from + (it.to - it.from) * e; s.disp = target;
-      const word = { in: 'Ein', in2: 'Noch etwas', hold: 'Halten', out: 'Aus' }[it.kind];
+      const word = { in: 'Ein', in2: 'Nach', hold: 'Halten', out: 'Aus' }[it.kind];
       const html = `<div>${word}<small>${Math.min(Math.ceil(it.dur), Math.floor(p - it.start) + 1)}</small></div>`;
       if (lab.innerHTML !== html) lab.innerHTML = html;
     } else {
@@ -1166,7 +1174,7 @@ Pack.load();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   // Neue Version auf GitHub → sofort übernehmen (nie mitten in einer Übung), damit einmal Öffnen reicht.
   // APP_VERSION muss zu VERSION in ruhepol-sw.js passen.
-  const APP_VERSION = 'ruhepol-v20';
+  const APP_VERSION = 'ruhepol-v23';
   const checkUpdate = async () => {
     if (PL) return setTimeout(checkUpdate, 5000);
     const vs = (await caches.keys()).filter(k => /^ruhepol-v\d+$/.test(k));
