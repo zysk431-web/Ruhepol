@@ -47,6 +47,7 @@ const IC = {
   body: '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.5" r="2"/><path d="M12 7v7M7 9.5l5 1.5 5-1.5M9 21l3-7 3 7"/></svg>',
   heart: '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-8.6-9A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8.6 4c-1.6 4.6-8.6 9-8.6 9z"/></svg>',
   spark: '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/></svg>',
+  top: '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0V4z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4"/></svg>',
   lock: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>'
 };
 
@@ -868,6 +869,7 @@ function startFree(id, min) {
   if (f.takt) { const k = selTakt; return startSession({ title: `Atmen im Takt · ${PATTERNS[k].short} · ${min} Min`, kind: id, min, build: m => guidedTakt(k, m) }); }
   startSession({ title: `${f.title} · ${min} Min`, kind: id, min, build: f.build, sleep: f.sleep });
 }
+function startTop(id, min) { const x = TOP.find(y => y.id === id); startSession({ title: `${x.title} · ${min} Min`, kind: 'top-' + id, min, build: x.build }); }
 function startBreath(pk, min) { applyTakt(); const p = PATTERNS[pk]; startSession({ title: `${p.name} · ${min} Min`, kind: 'atem', min, build: m => breathTrainer(pk, m) }); }
 
 /* ================= Statistik ================= */
@@ -889,7 +891,7 @@ const n1 = x => x.toFixed(1).replace('.', ',');
 
 /* ================= Ansichten ================= */
 let view = 'home', openWeek = 0, selPat = 'ruhetakt', selTakt = 'ruhetakt';
-const TABS = [['home', 'Heute', IC.home], ['course', 'Kurs', IC.path], ['free', 'Frei', IC.free], ['hist', 'Verlauf', IC.hist]];
+const TABS = [['home', 'Heute', IC.home], ['course', 'Kurs', IC.path], ['top', 'Top 5', IC.top], ['free', 'Frei', IC.free], ['hist', 'Verlauf', IC.hist]];
 function renderTabs() {
   $('#tabs').innerHTML = TABS.map(([k, l, i]) => `<button class="tab ${view === k ? 'on' : ''}" data-v="${k}">${i}<span>${l}</span></button>`).join('');
   document.querySelectorAll('.tab').forEach(b => b.onclick = () => { view = b.dataset.v; render(); window.scrollTo(0, 0); });
@@ -1006,6 +1008,19 @@ function vFree() {
   return h;
 }
 
+function vTop() {
+  let h = pageHead('Top 5', 'Die am besten erforschten Methoden für innere Ruhe');
+  h += `<div class="card"><p class="small muted" style="margin:0">Platz 1 ist am besten belegt. Wähle die Länge – ein Tipp startet.</p>
+    <details style="margin-top:10px"><summary>Warum diese Reihenfolge?</summary>${TOP_WHY.map(x => `<p>${x}</p>`).join('')}</details></div>`;
+  TOP.forEach((x, i) => {
+    h += `<div class="card top-card"><div class="top-h"><div class="rank">${i + 1}</div><div style="flex:1"><b style="font-size:17px">${x.title}</b><div class="tiny">${x.tag}</div></div></div>
+      <p class="small" style="margin:10px 0 0">${x.what}</p>
+      <details><summary>Was sagt die Forschung?</summary><p>${x.why}</p></details>
+      <div class="chips">${x.lens.map(m => `<button class="chip play" data-top="${x.id}" data-min="${m}">${IC.play.replace('<svg', '<svg width="12" height="12" fill="currentColor"')} ${m} Min</button>`).join('')}</div></div>`;
+  });
+  return h;
+}
+
 function vHist() {
   const st = stats();
   let h = pageHead('Verlauf', st.count ? `${st.count} Einheiten seit ${new Date(Math.min(...DB.sessions.map(s => s.t))).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })}` : 'Hier erscheint deine Praxis');
@@ -1069,7 +1084,7 @@ function vSettings() {
 
 function render() {
   const app = $('#app');
-  app.innerHTML = view === 'home' ? vHome() : view === 'course' ? vCourse() : view === 'free' ? vFree() : view === 'hist' ? vHist() : vSettings();
+  app.innerHTML = view === 'home' ? vHome() : view === 'course' ? vCourse() : view === 'free' ? vFree() : view === 'top' ? vTop() : view === 'hist' ? vHist() : vSettings();
   $('.tabbar').style.display = view === 'settings' ? 'none' : '';
   renderTabs();
   if (view === 'settings') bindSettings();
@@ -1083,6 +1098,7 @@ document.addEventListener('click', e => {
   else if (d.courseShort) startCourse(+d.courseShort, true);
   else if (d.mini) startMini(d.mini);
   else if (d.free) startFree(d.free, +d.min);
+  else if (d.top) startTop(d.top, +d.min);
   else if (d.breath) startBreath('ruhetakt', 5);
   else if (d.breathMin) startBreath(selPat, +d.breathMin);
   else if (d.pat) { selPat = d.pat; render(); }
@@ -1174,7 +1190,7 @@ Pack.load();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   // Neue Version auf GitHub → sofort übernehmen (nie mitten in einer Übung), damit einmal Öffnen reicht.
   // APP_VERSION muss zu VERSION in ruhepol-sw.js passen.
-  const APP_VERSION = 'ruhepol-v23';
+  const APP_VERSION = 'ruhepol-v24';
   const checkUpdate = async () => {
     if (PL) return setTimeout(checkUpdate, 5000);
     const vs = (await caches.keys()).filter(k => /^ruhepol-v\d+$/.test(k));

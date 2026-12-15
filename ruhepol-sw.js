@@ -1,8 +1,8 @@
 /* Ruhepol – Service Worker: macht die App offline nutzbar.
    Bei einer neuen App-Version VERSION hochzählen.
    Nur wenn die Sprachaufnahmen neu erzeugt wurden, auch VOICE hochzählen. */
-const VERSION = 'ruhepol-v23';
-const VOICE = 'ruhepol-voice-v7';
+const VERSION = 'ruhepol-v24';
+const VOICE = 'ruhepol-voice-v8';
 /* Eindeutige Dateinamen (ruhepol-…), damit sich Ruhepol und Satzbuch auf GitHub nie gegenseitig überschreiben. */
 const SHELL = ['./', './index.html', './app.js', './content.js', './ruhepol.webmanifest', './ruhepol-icon-192.png', './ruhepol-icon-512.png', './ruhepol-apple-touch-icon.png'];
 

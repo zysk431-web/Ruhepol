@@ -242,6 +242,45 @@ function silence(min, interval) {
   return s;
 }
 
+/* ---------- Progressive Muskelentspannung (nach Jacobson, Kurzform nach Bernstein & Borkovec) ---------- */
+// je Muskelgruppe: [anspannen, loslassen] – etwa 6 s Spannung, danach lange Entspannung
+const PMR_G = {
+  haende: [S('Die Hände. Balle beide Hände zu Fäusten. Fest, aber ohne Schmerz. Spür die Spannung in Händen und Unterarmen.'), S('Und loslassen. Die Finger öffnen sich, ganz weich.')],
+  arme: [S('Die Oberarme. Beuge die Arme und drück die Ellbogen nach unten. Spür die Spannung in den Oberarmen.'), S('Und loslassen. Die Arme sinken zurück, schwer und locker.')],
+  gesicht: [S('Das Gesicht. Runzle die Stirn, kneif die Augen zusammen und beiß die Zähne leicht aufeinander.'), S('Und lösen. Das ganze Gesicht wird weich.')],
+  stirn: [S('Die Stirn. Zieh die Augenbrauen hoch und runzle die Stirn.'), S('Und lösen. Die Stirn wird glatt und weit.')],
+  augen: [S('Augen und Wangen. Kneif die Augen zusammen und rümpf die Nase.'), S('Und loslassen. Die Augen ruhen, die Wangen werden weich.')],
+  kiefer: [S('Der Kiefer. Beiß die Zähne leicht aufeinander und drück die Zunge an den Gaumen.'), S('Und lösen. Die Zähne gehen auseinander, die Zunge liegt locker.')],
+  nacken: [S('Der Nacken. Zieh das Kinn ein wenig Richtung Brust und spür die Spannung im Nacken.'), S('Und loslassen. Der Kopf ruht wieder ganz entspannt.')],
+  schultern: [S('Die Schultern. Zieh beide Schultern hoch zu den Ohren.'), S('Und fallen lassen. Spür, wie die Schultern sinken.')],
+  ruecken: [S('Der Rücken. Zieh die Schulterblätter nach hinten zusammen, die Brust wird weit.'), S('Und loslassen. Der Rücken sinkt zurück.')],
+  bauch: [S('Der Bauch. Spann die Bauchmuskeln an, als würdest du dich auf einen Stoß vorbereiten.'), S('Und loslassen. Der Bauch wird weich, der Atem fließt frei.')],
+  beine: [S('Die Beine. Drück die Oberschenkel zusammen und zieh die Zehenspitzen zu dir heran.'), S('Und loslassen. Die Beine werden schwer und warm.')],
+  gesaess: [S('Gesäß und Oberschenkel. Drück die Oberschenkel fest zusammen und spann das Gesäß an.'), S('Und lösen. Die Beine werden schwer.')],
+  waden: [S('Die Waden. Zieh die Zehenspitzen zu dir heran, Richtung Schienbein.'), S('Und loslassen. Die Füße fallen locker zur Seite.')],
+  fuesse: [S('Die Füße. Krall die Zehen nach unten ein.'), S('Und lösen. Die Zehen werden weich.')]
+};
+const PMR_RELAX = [
+  S('Spür den Unterschied zwischen Anspannung und Entspannung.'),
+  S('Lass die Entspannung sich ausbreiten. Mit jeder Ausatmung ein bisschen mehr.'),
+  S('Bleib mit der Aufmerksamkeit bei diesem Gefühl der Lockerheit.'),
+  S('Atme ruhig weiter. Nichts tun, nur spüren.')
+];
+function pmr(min) {
+  const list = min <= 12 ? ['haende', 'arme', 'gesicht', 'schultern', 'bauch', 'beine']
+    : ['haende', 'arme', 'stirn', 'augen', 'kiefer', 'nacken', 'schultern', 'ruecken', 'bauch', 'gesaess', 'waden', 'fuesse'];
+  const s = [...ARRIVE_ANY, PH('Muskelentspannung'),
+    S('Bei dieser Übung spannst du nacheinander einzelne Muskelgruppen an, hältst die Spannung ein paar Sekunden und lässt dann los. So lernt der Körper den Unterschied zwischen Anspannung und Entspannung.'),
+    S('Spanne nur so stark an, dass es nicht wehtut. Hast du an einer Stelle Schmerzen oder eine Verletzung, lass diese Stelle einfach aus. Atme beim Anspannen ruhig weiter.'),
+    GO(), S('Wir beginnen.'), P(2)];
+  list.forEach((k, i) => {
+    const [tense, release] = PMR_G[k];
+    s.push(tense, P(6), release, P(4), PMR_RELAX[i % PMR_RELAX.length], F(1));
+  });
+  s.push(PH('Ganz entspannt'), S('Spür jetzt deinen ganzen Körper. Von den Füßen bis zum Kopf, entspannt und schwer.'), F(1.5), ...CLOSE);
+  return s;
+}
+
 /* ---------- Kurze Übungen (Alltag) ---------- */
 const MINIS = {
   seufzer3: { title: 'Drei Seufzer', min: 1, desc: 'Schnellste Bremse für zwischendurch.', build: () => [PH('Drei Seufzer'),
@@ -278,6 +317,36 @@ const FREE = [
   { id: 'tief', title: 'Tiefenentspannung', sub: 'Lange Ausatmung, dann Bodyscan, dann Stille.', lens: [15, 25, 35], build: deepRelax, def: 25 },
   { id: 'schlaf', title: 'Einschlafen', sub: 'Langsamer Atem und weicher Bodyscan. Kein Weckklang am Ende.', lens: [10, 20], build: sleepSession, def: 20, sleep: true },
   { id: 'stille', title: 'Stille mit Glocke', sub: 'Ohne Anleitung. Die Klangschale zu Beginn, zwischendurch und am Ende.', lens: [5, 10, 15, 20, 30], build: m => silence(m, m >= 15 ? 5 : 0), def: 10 }
+];
+
+/* ---------- Top 5 nach Studienlage ---------- */
+// Reihenfolge: Menge und Qualität der Studien + Stärke der beruhigenden Wirkung (Stand Dezember 2026)
+const TOP = [
+  { id: 'resonanz', title: 'Resonanzatmung', tag: '6 Atemzüge pro Minute', lens: [5, 10, 15, 20], def: 10,
+    what: 'Fünf Sekunden ein, fünf Sekunden aus. Die Stimme zählt mit, du kannst die Augen schließen.',
+    why: 'Am besten belegt: Eine Übersichtsarbeit mit über 200 Studien zeigt, dass langsames Atmen um 6 Atemzüge pro Minute den Vagusnerv messbar aktiviert (Laborde u. a., 2022). Als tägliches Training senkte es Stress und Angst deutlich (Goessl u. a., 2017).',
+    build: m => breathTrainer('resonanz', m) },
+  { id: 'achtsam', title: 'Achtsamkeit', tag: 'Atem als Anker', lens: [5, 10, 15, 20], def: 10,
+    what: 'Den Atem beobachten, ohne ihn zu machen. Abschweifen bemerken und freundlich zurückkehren.',
+    why: 'Die am häufigsten untersuchte Meditation. In vielen kontrollierten Studien senkte sie Angst, Stress und Grübeln in moderatem Ausmaß (Goyal u. a., 2014; Khoury u. a., 2015). Wirkt vor allem, wenn du sie über Wochen regelmäßig übst.',
+    build: m => breathAnchor(m) },
+  { id: 'pmr', title: 'Progressive Muskelentspannung', tag: 'nach Jacobson', lens: [10, 15, 20], def: 15,
+    what: 'Muskelgruppen nacheinander kurz anspannen und dann lange loslassen. Gut, wenn du Anspannung im Körper spürst.',
+    why: 'Seit Jahrzehnten erforscht und in Leitlinien empfohlen. Entspannungsverfahren wie diese verringerten Angst in einer Übersicht über 27 Studien in mittlerem Ausmaß (Manzoni u. a., 2008).',
+    build: m => pmr(m) },
+  { id: 'seufzer', title: 'Zyklisches Seufzen', tag: 'Doppelt einatmen, lang aus', lens: [5, 10], def: 5,
+    what: 'Durch die Nase tief ein, kurz nachatmen, lang durch den Mund aus. Ein leises Pling zeigt das Nachatmen.',
+    why: 'In einer Stanford-Studie besserten 5 Minuten täglich die Stimmung stärker als Achtsamkeitsmeditation und senkten die Atemfrequenz in Ruhe (Balban u. a., 2023). Sehr vielversprechend, aber bisher vor allem eine große Studie – deshalb Platz 4.',
+    build: m => breathTrainer('seufzer', m) },
+  { id: 'mitgefuehl', title: 'Selbstmitgefühl', tag: 'Hand aufs Herz', lens: [10, 15, 20], def: 15,
+    what: 'Beruhigende Berührung, langsamer Atem und freundliche Sätze an dich selbst – statt innerer Kritik.',
+    why: 'Mitgefühls-Übungen verbesserten in einer Übersicht über 21 Studien Stress, Angst und Wohlbefinden in moderatem Ausmaß (Kirby u. a., 2017). Schon eine kurze Übung senkte die Herzrate und erhöhte die HRV (Kirschner u. a., 2019).',
+    build: m => COURSE[6].build(m) }
+];
+const TOP_WHY = [
+  'Die Reihenfolge richtet sich danach, <b>wie viele und wie gute Studien</b> es gibt und <b>wie stark</b> die Übung in ihnen beruhigt hat.',
+  '<b>Nicht in den Top 5:</b> der Bodyscan allein (in Studien nur mäßig wirksam, Gan u. a., 2022) sowie 4-7-8- und Box-Atmung (wenig erforscht, im direkten Vergleich schwächer als 6 Atemzüge pro Minute).',
+  '<b>Am meisten wirkt die Übung, die du regelmäßig machst.</b> Die Rangliste ist eine Orientierung, kein Muss – probier alle fünf und bleib bei der, die dir guttut.'
 ];
 
 /* ---------- Kurs: 8 Wochen ---------- */
